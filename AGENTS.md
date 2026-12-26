@@ -20,7 +20,7 @@ Run `./check.sh` before you call a change done. CI runs the same script. When yo
 ## Conventions
 
 - Write Conventional Commits. Use the imperative, at most 50 characters and no trailing period. `.gitmessage` has the format.
-- If users receive the change, raise `VERSION` and add an entry to `CHANGELOG.md`.
+- If users receive the change, add an entry to `CHANGELOG.md`. After the first release, also raise `VERSION`.
 - `main` changes only through a squash-merged PR. The PR title becomes the commit message.
 - Write one line per paragraph and per list item in Markdown. Never wrap a paragraph at a fixed column.
 - Never use an em dash. Use a hyphen or two sentences.

@@ -1,6 +1,6 @@
 name: Version Check
 
-# A PR that changes anything users receive must raise VERSION. release.yml releases the new version after the merge.
+# After the first release, a PR that changes anything users receive must raise VERSION. release.yml releases the new version after the merge.
 on:
   pull_request:
     branches: [main]
@@ -27,6 +27,7 @@ jobs:
       - name: Compare VERSION with the base branch
         env:
           BASE: origin/${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(tr -d '\r' <VERSION)
           base=$(git show "$BASE:VERSION")
@@ -35,10 +36,6 @@ jobs:
             echo "::error::VERSION must be x.y.z, but it is '$version'."
             exit 1
           fi
-          if [ "$version" = 0.0.0 ] && [ "$base" = 0.0.0 ]; then
-            echo "The project has no release yet. Raise VERSION in the PR for the first release."
-            exit 0
-          fi
 
           changed=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE...HEAD")
           not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
@@ -46,6 +43,15 @@ jobs:
           if [ -z "$shipped" ]; then
             echo "Nothing that users receive changed, so VERSION can stay at $base."
             exit 0
+          fi
+
+          if [ "$version" = "$base" ]; then
+            # Asks GitHub, because a checkout can lack the tags. A failed call stops the job here, inside `[ ]` it would not.
+            tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | select(test("^refs/tags/v[0-9]"))')
+            if [ -z "$tags" ]; then
+              echo "Nothing is released yet, so VERSION can stay at $base."
+              exit 0
+            fi
           fi
 
           highest=$(printf '%s\n' "$base" "$version" | sort -V | tail -n 1)
