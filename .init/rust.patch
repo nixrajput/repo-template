@@ -18,11 +18,11 @@ index 9699b104fcc62a6f7ca934349d6f798a864b7958..a52693dd2554a01f5988a779383ddb4d
  - [ ] The README describes the new behavior, if users see this change
  - [ ] This PR holds no unrelated changes
 diff --git a/.github/dependabot.yml b/.github/dependabot.yml
-index 5b9495f36574a0bc2e55a17174deea2f3d414d49..6354b1f195b55b532521c766be15f538a4481277 100644
+index 706a066597f5394b195e5fad5ee6e204367345f3..78d15d1711482f126120cb8e2f8ba87fc70ae017 100644
 --- a/.github/dependabot.yml
 +++ b/.github/dependabot.yml
-@@ -1,6 +1,31 @@
- # Add one entry for each package manager, with `interval: monthly`. Major updates come as separate PRs.
+@@ -1,6 +1,33 @@
+ # Add one entry for each package manager, with `interval: monthly` and `open-pull-requests-limit: 2`. Major updates come as separate PRs.
  version: 2
  updates:
 +  - package-ecosystem: cargo
@@ -31,6 +31,7 @@ index 5b9495f36574a0bc2e55a17174deea2f3d414d49..6354b1f195b55b532521c766be15f538
 +      interval: monthly
 +    cooldown:
 +      default-days: 7
++    open-pull-requests-limit: 2
 +    commit-message:
 +      prefix: chore(deps)
 +    groups:
@@ -45,6 +46,7 @@ index 5b9495f36574a0bc2e55a17174deea2f3d414d49..6354b1f195b55b532521c766be15f538
 +      interval: monthly
 +    cooldown:
 +      default-days: 7
++    open-pull-requests-limit: 2
 +    commit-message:
 +      prefix: chore(deps)
 +    groups:

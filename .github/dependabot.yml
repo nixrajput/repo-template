@@ -1,4 +1,4 @@
-# Add one entry for each package manager, with `interval: monthly`. Major updates come as separate PRs.
+# Add one entry for each package manager, with `interval: monthly` and `open-pull-requests-limit: 2`. Major updates come as separate PRs.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,6 +7,7 @@ updates:
       interval: quarterly
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 2
     commit-message:
       prefix: chore(deps)
     groups:
