@@ -7,7 +7,6 @@ template=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$work/target}
-email=dev@example.test
 # shellcheck disable=SC2016 # nothing here may expand
 strange='A & B / C \ D \1 "E" '\''F'\'' $G ${H} `I` $(J) %s * [k] | é'
 
@@ -18,7 +17,7 @@ fail() {
 
 commit_all() {
   git add -A
-  git -c user.name=test -c user.email=$email commit -qm test
+  git -c user.name=test -c user.email=dev@example.test commit -qm test
 }
 
 fresh_copy() {
@@ -115,7 +114,7 @@ diff "$work/expected" "$work/now" || fail "a part of rust.patch is in another jo
 
 echo "== rust, the default"
 fresh_copy
-./init.sh my.tool "$strange" $email
+./init.sh my.tool "$strange"
 [ ! -e init.sh ] && [ ! -e .init ] && [ ! -e .github/workflows/template.yml ] || fail "a file of the template is left"
 [ ! -e VERSION ] || fail "the repo has two versions"
 if grep -rnw --exclude-dir=.git VERSION .; then fail "a file still names VERSION"; fi
@@ -135,13 +134,13 @@ for workflow in .github/workflows/*.yml; do
   cat "$work/new" >"$workflow"
 done
 commit_all
-./init.sh name text $email
+./init.sh name text
 [ "$(grep -hoE '@[0-9a-f]{40} # .*' .github/workflows/*.yml | sort -u)" = "@$new # v99.0.0" ] || fail "an old pin is left"
 grep -qF "uses: taiki-e/install-action@$new # v99.0.0" .github/workflows/ci.yml || fail "ci.yml does not install cargo-deny"
 
 echo "== none"
 fresh_copy
-./init.sh my.tool "$strange" $email --lang none
+./init.sh my.tool "$strange" --lang none
 [ ! -e init.sh ] && [ ! -e .init ] && [ ! -e .github/workflows/template.yml ] || fail "a file of the template is left"
 [ "$(cat VERSION)" = 0.0.0 ] || fail "VERSION is missing"
 grep -qxF "$strange" README.md || fail "README.md has another description"
@@ -153,22 +152,22 @@ version_check VERSION X
 echo "== input that init.sh refuses"
 fresh_copy
 refuses
-refuses name text
-refuses name text $email --lang
-refuses name text $email --language rust
-refuses name text $email --lang go
-refuses 'a b' text $email
-refuses .. text $email
-refuses a/b text $email
-refuses name ' ' $email
-refuses name $'one\ntwo' $email
-refuses name $'one\ttwo' $email
-refuses name 'a {{REPO}} b' $email
-refuses name text not-an-email
-refuses 3d-tool text $email
-refuses build text $email
+refuses name
+refuses name text --lang
+refuses name text --language rust
+refuses name text --lang go
+refuses 'a b' text
+refuses .. text
+refuses a/b text
+refuses name ' '
+refuses name $'one\ntwo'
+refuses name $'one\ttwo'
+refuses name 'a {{REPO}} b'
+refuses name text dev@example.test
+refuses 3d-tool text
+refuses build text
 echo '{{NAME}}' >notes.txt
-if ./init.sh name text $email 2>"$work/log"; then fail "init.sh accepts a file with an unknown placeholder"; fi
+if ./init.sh name text 2>"$work/log"; then fail "init.sh accepts a file with an unknown placeholder"; fi
 grep -qF './notes.txt:1:{{NAME}}' "$work/log" || fail "init.sh does not name the file with the unknown placeholder"
 [ "$(git status --porcelain)" = '?? notes.txt' ] || fail "init.sh changed a file before it refused"
 rm notes.txt
@@ -176,38 +175,38 @@ cp .github/workflows/template.yml "$work/template.yml"
 pin=$(grep 'uses: taiki-e/install-action@' "$work/template.yml")
 for broken in "$pin"$'\n'"$pin" "# $pin" "${pin%% #*}" "${pin/@*/@v2}"; do
   new=$broken awk '/uses: taiki-e/ { print ENVIRON["new"]; next } { print }' "$work/template.yml" >.github/workflows/template.yml
-  if ./init.sh name text $email 2>"$work/log"; then fail "init.sh accepts this pin: $broken"; fi
+  if ./init.sh name text 2>"$work/log"; then fail "init.sh accepts this pin: $broken"; fi
   grep -q 'must have exactly one line' "$work/log" || fail "init.sh does not explain the wrong pin"
   [ -e VERSION ] && [ -e .init ] || fail "init.sh changed a file before it refused"
 done
 rm .github/workflows/template.yml
-if ./init.sh name text $email 2>"$work/log"; then fail "init.sh accepts a missing template.yml"; fi
+if ./init.sh name text 2>"$work/log"; then fail "init.sh accepts a missing template.yml"; fi
 grep -q 'template.yml is missing' "$work/log" || fail "init.sh does not say that template.yml is missing"
 [ -e VERSION ] && [ -e .init ] || fail "init.sh changed a file before it refused"
 cp "$work/template.yml" .github/workflows/template.yml
 echo mine >Cargo.toml
-if ./init.sh name text $email 2>"$work/log"; then fail "init.sh overwrites a Cargo.toml"; fi
+if ./init.sh name text 2>"$work/log"; then fail "init.sh overwrites a Cargo.toml"; fi
 [ "$(cat Cargo.toml)" = mine ] && [ -e VERSION ] || fail "init.sh changed a file before it refused"
 
 for lang in rust none; do
   echo "== $lang, a failure half-way"
   fresh_copy
-  chmod a-w SECURITY.md
-  if ./init.sh name text $email --lang $lang 2>"$work/log"; then fail "init.sh ignores a file that it cannot write"; fi
-  chmod u+w SECURITY.md
+  chmod a-w LICENSE
+  if ./init.sh name text --lang $lang 2>"$work/log"; then fail "init.sh ignores a file that it cannot write"; fi
+  chmod u+w LICENSE
   grep -q 'To start again' "$work/log" || fail "init.sh does not say how to start again"
   grep -qF "Run: cd $(printf %q "$PWD")" "$work/log" || fail "init.sh does not name the folder"
   # The commands of the message.
   git restore .
   [ $lang = none ] || rm -f Cargo.toml Cargo.lock deny.toml rust-toolchain.toml src/main.rs
   [ -z "$(git status --porcelain)" ] || fail "the steps of the message leave changes"
-  ./init.sh name text $email --lang $lang
+  ./init.sh name text --lang $lang
 
   echo "== $lang, a failure half-way without a Git repo"
   fresh_copy
   rm -rf .git
-  chmod a-w SECURITY.md
-  if ./init.sh name text $email --lang $lang 2>"$work/log"; then fail "init.sh ignores a file that it cannot write"; fi
+  chmod a-w LICENSE
+  if ./init.sh name text --lang $lang 2>"$work/log"; then fail "init.sh ignores a file that it cannot write"; fi
   grep -q 'a new copy of the template' "$work/log" || fail "init.sh does not say how to start again without Git"
   if grep -q 'git restore' "$work/log"; then fail "init.sh names a command that cannot work"; fi
 done
@@ -215,6 +214,6 @@ done
 echo "== none, without template.yml"
 fresh_copy
 rm .github/workflows/template.yml
-./init.sh name text $email --lang none
+./init.sh name text --lang none
 
 echo "All tests passed."
