@@ -22,6 +22,6 @@
 ## Checklist
 
 - [ ] `./check.sh` passes
-- [ ] `VERSION` is higher, and `CHANGELOG.md` has an entry, if users receive this change
+- [ ] If users receive this change: `CHANGELOG.md` has an entry, and `VERSION` is higher (not needed before the first release)
 - [ ] The README describes the new behavior, if users see this change
 - [ ] This PR holds no unrelated changes

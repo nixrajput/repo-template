@@ -6,15 +6,15 @@ save the output of `.init/diff.sh` below these lines. Then run `.init/test.sh` i
 If the patch no longer applies, `git apply --3way .init/rust.patch` merges it and marks the conflicts.
 
 diff --git a/.github/PULL_REQUEST_TEMPLATE.md b/.github/PULL_REQUEST_TEMPLATE.md
-index af1d313dd0ad0bee6522e1b7bfa33e2ae916ce50..2a4d3662624908f448419d9a08d42b0690b8fcc3 100644
+index 9699b104fcc62a6f7ca934349d6f798a864b7958..a52693dd2554a01f5988a779383ddb4db5d41b84 100644
 --- a/.github/PULL_REQUEST_TEMPLATE.md
 +++ b/.github/PULL_REQUEST_TEMPLATE.md
 @@ -22,6 +22,6 @@ ## How to test
  ## Checklist
  
  - [ ] `./check.sh` passes
--- [ ] `VERSION` is higher, and `CHANGELOG.md` has an entry, if users receive this change
-+- [ ] The version in `Cargo.toml` is higher, and `CHANGELOG.md` has an entry, if users receive this change
+-- [ ] If users receive this change: `CHANGELOG.md` has an entry, and `VERSION` is higher (not needed before the first release)
++- [ ] If users receive this change: `CHANGELOG.md` has an entry, and the version in `Cargo.toml` is higher (not needed before the first release)
  - [ ] The README describes the new behavior, if users see this change
  - [ ] This PR holds no unrelated changes
 diff --git a/.github/dependabot.yml b/.github/dependabot.yml
@@ -65,7 +65,7 @@ index 2340eaa17fd0c1b345c802f93bd3787a0a8e2cd5..1317d82e38c9cc201e49700068aa3786
  .env
  .env.*
 diff --git a/AGENTS.md b/AGENTS.md
-index e3db62f0f2f40ca1f5b737e6f9c1ae3c2ef441c1..3311ddc7d104ad796a38482e147c15d6afa9c2c1 100644
+index 8cc39db23d78e07000df3b9016c8dcdbebaef6d7..03af3b94eedacaca42d7e49988715c8d53b69e98 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -6,7 +6,7 @@ ## Project
@@ -81,13 +81,13 @@ index e3db62f0f2f40ca1f5b737e6f9c1ae3c2ef441c1..3311ddc7d104ad796a38482e147c15d6
  ## Conventions
  
  - Write Conventional Commits. Use the imperative, at most 50 characters and no trailing period. `.gitmessage` has the format.
--- If users receive the change, raise `VERSION` and add an entry to `CHANGELOG.md`.
-+- If users receive the change, raise `version` in `Cargo.toml`, run `cargo check` to update `Cargo.lock`, and add an entry to `CHANGELOG.md`. `Cargo.toml` is the only source of the version.
+-- If users receive the change, add an entry to `CHANGELOG.md`. After the first release, also raise `VERSION`.
++- If users receive the change, add an entry to `CHANGELOG.md`. After the first release, also raise `version` in `Cargo.toml` and run `cargo check` to update `Cargo.lock`. `Cargo.toml` is the only source of the version.
  - `main` changes only through a squash-merged PR. The PR title becomes the commit message.
  - Write one line per paragraph and per list item in Markdown. Never wrap a paragraph at a fixed column.
  - Never use an em dash. Use a hyphen or two sentences.
 diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
-index 916f4a1da9763cd292a67ce922d9f8052c2fbd88..b0e88c8534ecf0482c80e07c680fb2f94d99eb5c 100644
+index 0559c9237fc4e64a21a66026eb8d48f8da2f07ba..cfa4fbccee6a6fe525acd21118eb3df9dfa3124f 100644
 --- a/CONTRIBUTING.md
 +++ b/CONTRIBUTING.md
 @@ -4,10 +4,14 @@ # Contributing to {{REPO}}
@@ -124,15 +124,15 @@ index 916f4a1da9763cd292a67ce922d9f8052c2fbd88..b0e88c8534ecf0482c80e07c680fb2f9
  1. Create a branch from `main` with a descriptive name, such as `feat/csv-export` or `fix/empty-input`.
  2. Write a test that fails without your change.
  3. Change only what the PR is about.
--4. If users receive the change, raise `VERSION` and add an entry to `CHANGELOG.md`. Use a patch version for a fix, a minor version for a feature and a major version for a breaking change.
-+4. If users receive the change, raise `version` in `Cargo.toml`, run `cargo check` so that `Cargo.lock` gets the same version, and add an entry to `CHANGELOG.md`. Use a patch version for a fix, a minor version for a feature and a major version for a breaking change.
+-4. If users receive the change, add an entry to `CHANGELOG.md`. After the first release, also raise `VERSION`. Use a patch version for a fix, a minor version for a feature and a major version for a breaking change.
++4. If users receive the change, add an entry to `CHANGELOG.md`. After the first release, also raise `version` in `Cargo.toml` and run `cargo check` so that `Cargo.lock` gets the same version. Use a patch version for a fix, a minor version for a feature and a major version for a breaking change.
  5. If users see the change, update the README in the same PR.
  6. Open the PR. Its title becomes the commit message, so write it as a Conventional Commit: `feat: add CSV export`.
  
  ## Releases
  
--A merge into `main` that raises `VERSION` creates the tag `vX.Y.Z` and a GitHub release. The version `0.0.0` means that the project has no release yet.
-+A merge into `main` that raises `version` in `Cargo.toml` creates the tag `vX.Y.Z` and a GitHub release. The version `0.0.0` means that the project has no release yet.
+-A merge into `main` that raises `VERSION` creates the tag `vX.Y.Z` and a GitHub release. The version `0.0.0` means that the project has no release yet. Until the first release, a PR can keep the version that `main` has.
++A merge into `main` that raises `version` in `Cargo.toml` creates the tag `vX.Y.Z` and a GitHub release. The version `0.0.0` means that the project has no release yet. Until the first release, a PR can keep the version that `main` has.
  
  ## Report a problem
  
@@ -316,13 +316,13 @@ index cee776760046edbad295842dd9f8f825bf2bea41..b2ce1211fb353cd9b32069ff798630a1
 +            echo "The version is 0.0.0, so there is nothing to release yet."
              exit 0
 diff --git a/.github/workflows/version-check.yml b/.github/workflows/version-check.yml
-index b0a8d5d514bf871a3207fa6f83b368c2fc730d73..b3e89896cbc0bba2858be7941dc2cb721760ad2f 100644
+index 28e9d552f18e21fe4e5ad12cdeee7da03253424e..0632215988258835c93cc7fafb72a8ef4c241122 100644
 --- a/.github/workflows/version-check.yml
 +++ b/.github/workflows/version-check.yml
 @@ -2,3 +2,3 @@ name: Version Check
  
--# A PR that changes anything users receive must raise VERSION. release.yml releases the new version after the merge.
-+# A PR that changes anything users receive must raise the version in Cargo.toml. release.yml releases the new version after the merge.
+-# After the first release, a PR that changes anything users receive must raise VERSION. release.yml releases the new version after the merge.
++# After the first release, a PR that changes anything users receive must raise the version in Cargo.toml. release.yml releases the new version after the merge.
  on:
 @@ -17,3 +17,3 @@   version-bumped:
      name: version bumped
@@ -334,7 +334,7 @@ index b0a8d5d514bf871a3207fa6f83b368c2fc730d73..b3e89896cbc0bba2858be7941dc2cb72
 -      - name: Compare VERSION with the base branch
 +      - name: Compare the version with the base branch
          env:
-@@ -30,11 +30,19 @@       - name: Compare VERSION with the base branch
+@@ -31,15 +31,23 @@       - name: Compare VERSION with the base branch
          run: |
 -          version=$(tr -d '\r' <VERSION)
 -          base=$(git show "$BASE:VERSION")
@@ -357,11 +357,7 @@ index b0a8d5d514bf871a3207fa6f83b368c2fc730d73..b3e89896cbc0bba2858be7941dc2cb72
 +              exit 1
 +            fi
 +          done
-           if [ "$version" = 0.0.0 ] && [ "$base" = 0.0.0 ]; then
--            echo "The project has no release yet. Raise VERSION in the PR for the first release."
-+            echo "The project has no release yet. Raise the version in Cargo.toml in the PR for the first release."
-             exit 0
-@@ -43,6 +51,6 @@       - name: Compare VERSION with the base branch
+ 
            changed=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE...HEAD")
 -          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
 +          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|deny\.toml$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
@@ -370,12 +366,17 @@ index b0a8d5d514bf871a3207fa6f83b368c2fc730d73..b3e89896cbc0bba2858be7941dc2cb72
 -            echo "Nothing that users receive changed, so VERSION can stay at $base."
 +            echo "Nothing that users receive changed, so the version can stay at $base."
              exit 0
-@@ -52,3 +60,3 @@       - name: Compare VERSION with the base branch
+@@ -51,3 +59,3 @@       - name: Compare VERSION with the base branch
+             if [ -z "$tags" ]; then
+-              echo "Nothing is released yet, so VERSION can stay at $base."
++              echo "Nothing is released yet, so the version can stay at $base."
+               exit 0
+@@ -58,3 +66,3 @@       - name: Compare VERSION with the base branch
            if [ "$version" = "$base" ] || [ "$highest" != "$version" ]; then
 -            echo "::error::VERSION is $version. It must be higher than $base, because these files changed:"
 +            echo "::error::The version in Cargo.toml is $version. It must be higher than $base, because these files changed:"
              echo "$shipped"
-@@ -56,2 +64,2 @@       - name: Compare VERSION with the base branch
+@@ -62,2 +70,2 @@       - name: Compare VERSION with the base branch
            fi
 -          echo "VERSION moves from $base to $version."
 +          echo "The version moves from $base to $version."

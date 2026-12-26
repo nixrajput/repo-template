@@ -51,6 +51,50 @@ places() {
   sed -n '/^diff --git /,$p' | sed -E '/^index /d; s/^@@ [^@]* @@/@@/'
 }
 
+# Stands in for GitHub, which has the tag $TAG. With TAG=down, the call fails.
+mkdir "$work/bin"
+cat >"$work/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+[ "$1 $2 $3" = "api repos/nixrajput/name/git/matching-refs/tags/v --jq" ] && [ "$TAG" != down ] || exit 1
+jq -nr --arg tag "$TAG" '[$tag | select(startswith("v")) | {ref: "refs/tags/\(.)"}] | '"$4"
+EOF
+chmod +x "$work/bin/gh"
+
+# On the base branch, in the PR, changed file, tag on GitHub, result. Users receive README.md, but not AGENTS.md.
+version_cases='0.0.0 0.0.0 README.md none passes
+0.1.0 0.1.0 README.md none passes
+0.1.0 0.1.0 README.md very-old passes
+0.1.0 0.0.9 README.md none fails
+0.1.0 0.2.0 README.md none passes
+0.1.0 0.1.0 README.md v0.1.0 fails
+0.1.0 0.1.0 AGENTS.md v0.1.0 passes
+0.1.0 0.0.9 README.md v0.1.0 fails
+0.1.0 0.2.0 README.md v0.1.0 passes
+0.1.0 0.1.0 README.md down fails'
+
+# Runs the script of version-check.yml as GitHub does. The file $1 holds the text $2, with the version in place of X.
+version_check() {
+  local workflow=.github/workflows/version-check.yml base version changed tag expected result
+  # shellcheck disable=SC2016 # GitHub fills this in
+  grep -qxF '          GH_TOKEN: ${{ github.token }}' $workflow || fail "version-check.yml gives gh no token"
+  sed '1,/^        run: |$/d; s/^          //' $workflow >"$work/version-check.sh"
+  while read -r base version changed tag expected; do
+    rm -rf "$work/pr"
+    git init -q -b main "$work/pr"
+    cd "$work/pr"
+    echo "${2/X/$base}" >"$1"
+    commit_all
+    echo "${2/X/$version}" >"$1"
+    echo text >"$changed"
+    commit_all
+    result=passes
+    PATH=$work/bin:$PATH TAG=$tag GITHUB_REPOSITORY=nixrajput/name BASE=HEAD~1 \
+      bash -e "$work/version-check.sh" >"$work/log" 2>&1 || result=fails
+    [ $result = "$expected" ] ||
+      fail "from $base to $version with $changed and the tag $tag, the version check $result:"$'\n'"$(cat "$work/log")"
+  done <<<"$version_cases"
+}
+
 echo "== each part of rust.patch is in the right place"
 fresh_copy
 file=''
@@ -81,6 +125,7 @@ commit_all
 found=$(cargo metadata --no-deps --locked --format-version 1 | jq -r '.packages[] | .name, .version, .description')
 [ "$found" = $'my-tool\n0.0.0\n'"$strange" ] || fail "Cargo.toml has other values: $found"
 [ -z "$(git status --porcelain)" ] || fail "the checks changed a file"
+version_check Cargo.toml $'[package]\nversion = "X"'
 
 echo "== rust, after an update of every action"
 fresh_copy
@@ -103,6 +148,7 @@ grep -qxF "$strange" README.md || fail "README.md has another description"
 if grep -rniE --exclude-dir=.git '\brust|cargo|clippy|crate' .; then fail "a trace of Rust is left"; fi
 commit_all
 ./check.sh
+version_check VERSION X
 
 echo "== input that init.sh refuses"
 fresh_copy
