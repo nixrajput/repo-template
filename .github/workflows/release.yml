@@ -1,0 +1,49 @@
+name: Release
+
+# After a merge into main, creates the tag and the GitHub release for VERSION. It does nothing if the tag exists.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max # merges close together must all release
+
+jobs:
+  release:
+    name: Tag and release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release VERSION if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(tr -d '\r' <VERSION)
+          if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::VERSION must be x.y.z, but it is '$version'."
+            exit 1
+          fi
+          if [ "$version" = 0.0.0 ]; then
+            echo "VERSION is 0.0.0, so there is nothing to release yet."
+            exit 0
+          fi
+          tag="v$version"
+          # Not piped: a failed ls-remote must stop the job, not look like "no tag".
+          found=$(git ls-remote --tags origin "refs/tags/$tag")
+          if [ -n "$found" ]; then
+            echo "The tag $tag exists. Nothing to release."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes

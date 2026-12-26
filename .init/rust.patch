@@ -1,0 +1,381 @@
+The Rust version of the template. init.sh applies it for a Rust repo and deletes it for every other repo.
+It is a patch, so that Dependabot and the checks of this repo see no Rust project before init.sh runs.
+
+To change it, work in a second clone: run `git apply --index .init/rust.patch`, edit the files, run `git add -A`, and
+save the output of `.init/diff.sh` below these lines. Then run `.init/test.sh` in a clone without your edits.
+If the patch no longer applies, `git apply --3way .init/rust.patch` merges it and marks the conflicts.
+
+diff --git a/.github/PULL_REQUEST_TEMPLATE.md b/.github/PULL_REQUEST_TEMPLATE.md
+index af1d313dd0ad0bee6522e1b7bfa33e2ae916ce50..2a4d3662624908f448419d9a08d42b0690b8fcc3 100644
+--- a/.github/PULL_REQUEST_TEMPLATE.md
++++ b/.github/PULL_REQUEST_TEMPLATE.md
+@@ -22,6 +22,6 @@ ## How to test
+ ## Checklist
+ 
+ - [ ] `./check.sh` passes
+-- [ ] `VERSION` is higher, and `CHANGELOG.md` has an entry, if users receive this change
++- [ ] The version in `Cargo.toml` is higher, and `CHANGELOG.md` has an entry, if users receive this change
+ - [ ] The README describes the new behavior, if users see this change
+ - [ ] This PR holds no unrelated changes
+diff --git a/.github/dependabot.yml b/.github/dependabot.yml
+index 5b9495f36574a0bc2e55a17174deea2f3d414d49..6354b1f195b55b532521c766be15f538a4481277 100644
+--- a/.github/dependabot.yml
++++ b/.github/dependabot.yml
+@@ -1,6 +1,31 @@
+ # Add one entry for each package manager, with `interval: monthly`. Major updates come as separate PRs.
+ version: 2
+ updates:
++  - package-ecosystem: cargo
++    directory: /
++    schedule:
++      interval: monthly
++    cooldown:
++      default-days: 7
++    commit-message:
++      prefix: chore(deps)
++    groups:
++      crates:
++        update-types: [minor, patch]
++      crates-security:
++        applies-to: security-updates
++        patterns: ["*"]
++  - package-ecosystem: rust-toolchain
++    directory: /
++    schedule:
++      interval: monthly
++    cooldown:
++      default-days: 7
++    commit-message:
++      prefix: chore(deps)
++    groups:
++      toolchain:
++        update-types: [minor, patch]
+   - package-ecosystem: github-actions
+     directory: /
+     schedule:
+diff --git a/.gitignore b/.gitignore
+index 2340eaa17fd0c1b345c802f93bd3787a0a8e2cd5..1317d82e38c9cc201e49700068aa3786430224aa 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,3 +1,6 @@
++# Rust
++/target/
++
+ # Secrets
+ .env
+ .env.*
+diff --git a/AGENTS.md b/AGENTS.md
+index e3db62f0f2f40ca1f5b737e6f9c1ae3c2ef441c1..3311ddc7d104ad796a38482e147c15d6afa9c2c1 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -6,7 +6,7 @@ ## Project
+ 
+ ## Checks
+ 
+-Run `./check.sh` before you call a change done. CI runs the same script. When you add a lint, test or build command, add it to `check.sh`.
++Run `./check.sh` before you call a change done. CI runs the same script. It runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked` and `cargo deny check`. When you add a lint, test or build command, add it to `check.sh`.
+ 
+ ## CI
+ 
+@@ -20,7 +20,7 @@ ## CI
+ ## Conventions
+ 
+ - Write Conventional Commits. Use the imperative, at most 50 characters and no trailing period. `.gitmessage` has the format.
+-- If users receive the change, raise `VERSION` and add an entry to `CHANGELOG.md`.
++- If users receive the change, raise `version` in `Cargo.toml`, run `cargo check` to update `Cargo.lock`, and add an entry to `CHANGELOG.md`. `Cargo.toml` is the only source of the version.
+ - `main` changes only through a squash-merged PR. The PR title becomes the commit message.
+ - Write one line per paragraph and per list item in Markdown. Never wrap a paragraph at a fixed column.
+ - Never use an em dash. Use a hyphen or two sentences.
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 916f4a1da9763cd292a67ce922d9f8052c2fbd88..b0e88c8534ecf0482c80e07c680fb2f94d99eb5c 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -4,10 +4,14 @@ # Contributing to {{REPO}}
+ 
+ ## Set up
+ 
++You need [rustup](https://rustup.rs), [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and [ShellCheck](https://www.shellcheck.net). rustup installs the toolchain that `rust-toolchain.toml` pins.
++
+ ```bash
+ git clone https://github.com/nixrajput/{{REPO}}.git
+ cd {{REPO}}
+ git config commit.template .gitmessage
++cargo install --locked cargo-deny
++cargo run
+ ```
+ 
+ ## The checks
+@@ -16,20 +20,27 @@ ## The checks
+ ./check.sh
+ ```
+ 
+-CI runs the same script. It must pass before a PR can merge.
++CI runs the same script. It must pass before a PR can merge. It checks the shell scripts, then runs:
++
++```bash
++cargo fmt --check
++cargo clippy --all-targets --locked -- -D warnings
++cargo test --locked
++cargo deny check
++```
+ 
+ ## Workflow
+ 
+ 1. Create a branch from `main` with a descriptive name, such as `feat/csv-export` or `fix/empty-input`.
+ 2. Write a test that fails without your change.
+ 3. Change only what the PR is about.
+-4. If users receive the change, raise `VERSION` and add an entry to `CHANGELOG.md`. Use a patch version for a fix, a minor version for a feature and a major version for a breaking change.
++4. If users receive the change, raise `version` in `Cargo.toml`, run `cargo check` so that `Cargo.lock` gets the same version, and add an entry to `CHANGELOG.md`. Use a patch version for a fix, a minor version for a feature and a major version for a breaking change.
+ 5. If users see the change, update the README in the same PR.
+ 6. Open the PR. Its title becomes the commit message, so write it as a Conventional Commit: `feat: add CSV export`.
+ 
+ ## Releases
+ 
+-A merge into `main` that raises `VERSION` creates the tag `vX.Y.Z` and a GitHub release. The version `0.0.0` means that the project has no release yet.
++A merge into `main` that raises `version` in `Cargo.toml` creates the tag `vX.Y.Z` and a GitHub release. The version `0.0.0` means that the project has no release yet.
+ 
+ ## Report a problem
+ 
+diff --git a/Cargo.lock b/Cargo.lock
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6e8152285504b4a6ee2fe263c9904c800d4ff8f
+--- /dev/null
++++ b/Cargo.lock
+@@ -0,0 +1,7 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "{{CRATE}}"
++version = "0.0.0"
+diff --git a/Cargo.toml b/Cargo.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1c44c1cef0ebf3f7db634978e106f390263495e
+--- /dev/null
++++ b/Cargo.toml
+@@ -0,0 +1,12 @@
++[package]
++name = "{{CRATE}}"
++version = "0.0.0"
++edition = "2024"
++rust-version = "1.100"
++description = "{{TOML_DESCRIPTION}}"
++license = "MIT"
++repository = "https://github.com/nixrajput/{{REPO}}"
++readme = "README.md"
++publish = false # delete this line before you publish on crates.io
++
++[dependencies]
+diff --git a/README.md b/README.md
+index 8028ca57f985c8209523a639219b8f3f77a4cebd..93aa1adb468cbeb31aa7f11331973dd94e73dff9 100644
+--- a/README.md
++++ b/README.md
+@@ -7,9 +7,16 @@ # {{REPO}}
+ 
+ ## Install
+ 
++You need [Rust](https://rustup.rs) 1.100 or newer.
++
++```bash
++cargo install --locked --git https://github.com/nixrajput/{{REPO}}.git
++```
++
++## Usage
++
+ ```bash
+-git clone https://github.com/nixrajput/{{REPO}}.git
+-cd {{REPO}}
++{{CRATE}}
+ ```
+ 
+ ## Contributing
+diff --git a/VERSION b/VERSION
+deleted file mode 100644
+index 77d6f4ca23711533e724789a0a0045eab28c5ea6..0000000000000000000000000000000000000000
+--- a/VERSION
++++ /dev/null
+@@ -1 +0,0 @@
+-0.0.0
+diff --git a/check.sh b/check.sh
+index e8f392acd534052e2ad1e0e0f263e3727998ca4f..b748411be5b99629ff8d9fabb4ec591034d93a30 100755
+--- a/check.sh
++++ b/check.sh
+@@ -8,3 +8,8 @@ while IFS= read -r script; do
+   # The list still has a script that you deleted and did not commit yet.
+   [ ! -f "$script" ] || shellcheck "$script"
+ done <<<"$scripts"
++
++cargo fmt --check
++cargo clippy --all-targets --locked -- -D warnings
++cargo test --locked
++cargo deny check
+diff --git a/deny.toml b/deny.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..3aab1ac5490aafe5c65783eea3cc9605c3409bac
+--- /dev/null
++++ b/deny.toml
+@@ -0,0 +1,27 @@
++# `cargo deny check` fails for advisories, licences and crate sources. For duplicate versions, it only warns.
++
++[graph]
++all-features = true
++
++[advisories]
++yanked = "deny"
++# "all" also reports transitive crates. Ignore one id at a time, with its reason.
++unmaintained = "all"
++unsound = "all"
++
++[licenses]
++allow = [
++    "Apache-2.0",
++    "Apache-2.0 WITH LLVM-exception",
++    "BSD-2-Clause",
++    "BSD-3-Clause",
++    "ISC",
++    "MIT",
++    "Unicode-3.0",
++    "Zlib",
++]
++unused-allowed-license = "allow"
++
++[sources]
++unknown-registry = "deny"
++unknown-git = "deny"
+diff --git a/rust-toolchain.toml b/rust-toolchain.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..9c50d7fa8c72de6b4039f1b7277555e4aabb46f9
+--- /dev/null
++++ b/rust-toolchain.toml
+@@ -0,0 +1,3 @@
++[toolchain]
++channel = "1.100.1"
++components = ["clippy", "rustfmt"]
+diff --git a/src/main.rs b/src/main.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..00381bbca3fd5f44ced68dc4ac2cf8513a8f3186
+--- /dev/null
++++ b/src/main.rs
+@@ -0,0 +1,17 @@
++fn main() {
++    println!("{}", greeting("world"));
++}
++
++fn greeting(name: &str) -> String {
++    format!("Hello, {name}!")
++}
++
++#[cfg(test)]
++mod tests {
++    use super::greeting;
++
++    #[test]
++    fn greeting_contains_the_name() {
++        assert_eq!(greeting("Ada"), "Hello, Ada!");
++    }
++}
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index edbe857e24ef8fe7e7c1dfb72c8bf9fa8c610de5..ed8521d785ee2b519d11e05525771c9e178618f3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -23,2 +23,6 @@   checks:
+           persist-credentials: false
++      # The commit of this action sets the version of cargo-deny. rustup installs the toolchain of rust-toolchain.toml.
++      - uses: {{INSTALL_ACTION}}
++        with:
++          tool: cargo-deny
+       - run: ./check.sh
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index cee776760046edbad295842dd9f8f825bf2bea41..b2ce1211fb353cd9b32069ff798630a19cef0ee3 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -2,3 +2,3 @@ name: Release
+ 
+-# After a merge into main, creates the tag and the GitHub release for VERSION. It does nothing if the tag exists.
++# After a merge into main, creates the tag and the GitHub release for the version in Cargo.toml. It does nothing if the tag exists.
+ on:
+@@ -28,3 +28,3 @@   release:
+           persist-credentials: false
+-      - name: Release VERSION if it is new
++      - name: Release the version if it is new
+         env:
+@@ -32,5 +32,7 @@       - name: Release VERSION if it is new
+         run: |
+-          version=$(tr -d '\r' <VERSION)
++          # Prints the version of [package] in the Cargo.toml on stdin.
++          read_version() { tr -d '\r' | sed -n '/^\[package\]/,/^\[/s/^version *= *"\([^"]*\)".*/\1/p'; }
++          version=$(read_version <Cargo.toml)
+           if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+-            echo "::error::VERSION must be x.y.z, but it is '$version'."
++            echo "::error::The version in Cargo.toml must be x.y.z, but it is '$version'."
+             exit 1
+@@ -38,3 +40,3 @@       - name: Release VERSION if it is new
+           if [ "$version" = 0.0.0 ]; then
+-            echo "VERSION is 0.0.0, so there is nothing to release yet."
++            echo "The version is 0.0.0, so there is nothing to release yet."
+             exit 0
+diff --git a/.github/workflows/version-check.yml b/.github/workflows/version-check.yml
+index b0a8d5d514bf871a3207fa6f83b368c2fc730d73..b3e89896cbc0bba2858be7941dc2cb721760ad2f 100644
+--- a/.github/workflows/version-check.yml
++++ b/.github/workflows/version-check.yml
+@@ -2,3 +2,3 @@ name: Version Check
+ 
+-# A PR that changes anything users receive must raise VERSION. release.yml releases the new version after the merge.
++# A PR that changes anything users receive must raise the version in Cargo.toml. release.yml releases the new version after the merge.
+ on:
+@@ -17,3 +17,3 @@   version-bumped:
+     name: version bumped
+-    # Dependabot cannot raise VERSION. A skipped job counts as passed.
++    # Dependabot cannot raise the version. A skipped job counts as passed.
+     if: github.event.pull_request.user.login != 'dependabot[bot]'
+@@ -26,3 +26,3 @@   version-bumped:
+           persist-credentials: false
+-      - name: Compare VERSION with the base branch
++      - name: Compare the version with the base branch
+         env:
+@@ -30,11 +30,19 @@       - name: Compare VERSION with the base branch
+         run: |
+-          version=$(tr -d '\r' <VERSION)
+-          base=$(git show "$BASE:VERSION")
+-          base=${base//$'\r'/}
+-          if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+-            echo "::error::VERSION must be x.y.z, but it is '$version'."
+-            exit 1
++          # Prints the version of [package] in the Cargo.toml on stdin.
++          read_version() { tr -d '\r' | sed -n '/^\[package\]/,/^\[/s/^version *= *"\([^"]*\)".*/\1/p'; }
++          version=$(read_version <Cargo.toml)
++          git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || { echo "::error::$BASE does not exist."; exit 1; }
++          # The first PR of a new repo adds Cargo.toml, so its base has none.
++          base=0.0.0
++          if git cat-file -e "$BASE:Cargo.toml" 2>/dev/null; then
++            base=$(git show "$BASE:Cargo.toml" | read_version)
+           fi
++          for found in "$version" "$base"; do
++            if ! [[ $found =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
++              echo "::error::The version in Cargo.toml must be x.y.z, but it is '$version' here and '$base' on $BASE."
++              exit 1
++            fi
++          done
+           if [ "$version" = 0.0.0 ] && [ "$base" = 0.0.0 ]; then
+-            echo "The project has no release yet. Raise VERSION in the PR for the first release."
++            echo "The project has no release yet. Raise the version in Cargo.toml in the PR for the first release."
+             exit 0
+@@ -43,6 +51,6 @@       - name: Compare VERSION with the base branch
+           changed=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE...HEAD")
+-          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
++          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|deny\.toml$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
+           shipped=$(grep -vE "$not_shipped" <<<"$changed" || true)
+           if [ -z "$shipped" ]; then
+-            echo "Nothing that users receive changed, so VERSION can stay at $base."
++            echo "Nothing that users receive changed, so the version can stay at $base."
+             exit 0
+@@ -52,3 +60,3 @@       - name: Compare VERSION with the base branch
+           if [ "$version" = "$base" ] || [ "$highest" != "$version" ]; then
+-            echo "::error::VERSION is $version. It must be higher than $base, because these files changed:"
++            echo "::error::The version in Cargo.toml is $version. It must be higher than $base, because these files changed:"
+             echo "$shipped"
+@@ -56,2 +64,2 @@       - name: Compare VERSION with the base branch
+           fi
+-          echo "VERSION moves from $base to $version."
++          echo "The version moves from $base to $version."

@@ -1,0 +1,57 @@
+name: Version Check
+
+# A PR that changes anything users receive must raise VERSION. release.yml releases the new version after the merge.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version-bumped:
+    name: version bumped
+    # Dependabot cannot raise VERSION. A skipped job counts as passed.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare VERSION with the base branch
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          version=$(tr -d '\r' <VERSION)
+          base=$(git show "$BASE:VERSION")
+          base=${base//$'\r'/}
+          if ! [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::VERSION must be x.y.z, but it is '$version'."
+            exit 1
+          fi
+          if [ "$version" = 0.0.0 ] && [ "$base" = 0.0.0 ]; then
+            echo "The project has no release yet. Raise VERSION in the PR for the first release."
+            exit 0
+          fi
+
+          changed=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE...HEAD")
+          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
+          shipped=$(grep -vE "$not_shipped" <<<"$changed" || true)
+          if [ -z "$shipped" ]; then
+            echo "Nothing that users receive changed, so VERSION can stay at $base."
+            exit 0
+          fi
+
+          highest=$(printf '%s\n' "$base" "$version" | sort -V | tail -n 1)
+          if [ "$version" = "$base" ] || [ "$highest" != "$version" ]; then
+            echo "::error::VERSION is $version. It must be higher than $base, because these files changed:"
+            echo "$shipped"
+            exit 1
+          fi
+          echo "VERSION moves from $base to $version."
