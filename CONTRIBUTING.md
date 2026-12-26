@@ -1,6 +1,6 @@
 # Contributing to {{REPO}}
 
-Thanks for your interest in {{REPO}}. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Thanks for your interest in {{REPO}}. Please follow the [Code of Conduct](https://github.com/nixrajput/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Set up
 
@@ -33,4 +33,4 @@ A merge into `main` that raises `VERSION` creates the tag `vX.Y.Z` and a GitHub 
 
 ## Report a problem
 
-Bugs and ideas go to [Issues](https://github.com/nixrajput/{{REPO}}/issues). Never report a vulnerability in a public issue. Follow [SECURITY.md](SECURITY.md) instead.
+Bugs and ideas go to [Issues](https://github.com/nixrajput/{{REPO}}/issues). Never report a vulnerability in a public issue. Follow the [security policy](https://github.com/nixrajput/.github/blob/main/SECURITY.md) instead.

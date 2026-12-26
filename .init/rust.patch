@@ -91,7 +91,7 @@ index 8cc39db23d78e07000df3b9016c8dcdbebaef6d7..03af3b94eedacaca42d7e49988715c8d
  - Write one line per paragraph and per list item in Markdown. Never wrap a paragraph at a fixed column.
  - Never use an em dash. Use a hyphen or two sentences.
 diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
-index 0559c9237fc4e64a21a66026eb8d48f8da2f07ba..cfa4fbccee6a6fe525acd21118eb3df9dfa3124f 100644
+index a2c6ca8222640e13d4206a3833b0634e96bed175..07c13afb836168d4887b2488b480afcd21f96fef 100644
 --- a/CONTRIBUTING.md
 +++ b/CONTRIBUTING.md
 @@ -4,10 +4,14 @@ # Contributing to {{REPO}}
@@ -172,7 +172,7 @@ index 0000000000000000000000000000000000000000..a1c44c1cef0ebf3f7db634978e106f39
 +
 +[dependencies]
 diff --git a/README.md b/README.md
-index 8028ca57f985c8209523a639219b8f3f77a4cebd..93aa1adb468cbeb31aa7f11331973dd94e73dff9 100644
+index 25f9046ef26493fe82e2a60443fc551ecd86b1cc..aa290ed09900f674efd3ae2edaf60985a0cd5d55 100644
 --- a/README.md
 +++ b/README.md
 @@ -7,9 +7,16 @@ # {{REPO}}
@@ -320,7 +320,7 @@ index cee776760046edbad295842dd9f8f825bf2bea41..b2ce1211fb353cd9b32069ff798630a1
 +            echo "The version is 0.0.0, so there is nothing to release yet."
              exit 0
 diff --git a/.github/workflows/version-check.yml b/.github/workflows/version-check.yml
-index 28e9d552f18e21fe4e5ad12cdeee7da03253424e..0632215988258835c93cc7fafb72a8ef4c241122 100644
+index e50d6747339ce0ed5730c58899381b5af54de52f..7f71a81478711645f6db3bffe3c195b333ebf046 100644
 --- a/.github/workflows/version-check.yml
 +++ b/.github/workflows/version-check.yml
 @@ -2,3 +2,3 @@ name: Version Check
@@ -363,8 +363,8 @@ index 28e9d552f18e21fe4e5ad12cdeee7da03253424e..0632215988258835c93cc7fafb72a8ef
 +          done
  
            changed=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE...HEAD")
--          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
-+          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|deny\.toml$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
+-          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md$)'
++          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|deny\.toml$|(AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md$)'
            shipped=$(grep -vE "$not_shipped" <<<"$changed" || true)
            if [ -z "$shipped" ]; then
 -            echo "Nothing that users receive changed, so VERSION can stay at $base."

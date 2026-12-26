@@ -3,12 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [ $# -eq 3 ]; then
+if [ $# -eq 2 ]; then
   lang=rust
-elif [ $# -eq 5 ] && [ "$4" = --lang ]; then
-  lang=$5
+elif [ $# -eq 4 ] && [ "$3" = --lang ]; then
+  lang=$4
 else
-  echo "usage: ./init.sh <repo name> <one-line description> <contact email> [--lang rust|none]" >&2
+  echo "usage: ./init.sh <repo name> <one-line description> [--lang rust|none]" >&2
   exit 2
 fi
 
@@ -18,18 +18,17 @@ refuse() {
 }
 
 # The full list of placeholders. FILL_REPO fills in {{REPO}}, and so on.
-export FILL_REPO=$1 FILL_DESCRIPTION=$2 FILL_EMAIL=$3
+export FILL_REPO=$1 FILL_DESCRIPTION=$2
 FILL_YEAR=$(date +%Y)
 FILL_CRATE=${FILL_REPO//./-}
 FILL_TOML_DESCRIPTION=$(printf '%s' "$FILL_DESCRIPTION" | LC_ALL=C sed 's/[\"]/\\&/g')
 FILL_INSTALL_ACTION=
 export FILL_YEAR FILL_CRATE FILL_TOML_DESCRIPTION FILL_INSTALL_ACTION
-placeholders=(REPO DESCRIPTION EMAIL YEAR CRATE TOML_DESCRIPTION INSTALL_ACTION)
+placeholders=(REPO DESCRIPTION YEAR CRATE TOML_DESCRIPTION INSTALL_ACTION)
 
 [[ $FILL_REPO =~ ^[A-Za-z0-9._-]+$ && ! $FILL_REPO =~ ^\.+$ ]] || refuse "'$FILL_REPO' is not a GitHub repo name"
 [[ $FILL_DESCRIPTION =~ [^[:space:]] && ! $FILL_DESCRIPTION =~ [[:cntrl:]] ]] || refuse "the description must be one line of text"
 [[ $FILL_DESCRIPTION != *'{{'* ]] || refuse "the description must not contain {{"
-[[ $FILL_EMAIL =~ ^[^@[:space:]\<\>{}]+@[^@[:space:]\<\>{}]+$ ]] || refuse "'$FILL_EMAIL' is not an email address"
 
 case $lang in
   none) ;;

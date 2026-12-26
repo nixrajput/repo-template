@@ -38,7 +38,7 @@ jobs:
           fi
 
           changed=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE...HEAD")
-          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$)'
+          not_shipped='^(\.github/|\.githooks/|\.gitmessage$|check\.sh$|(AGENTS|CLAUDE|CONTRIBUTING|SECURITY)\.md$)'
           shipped=$(grep -vE "$not_shipped" <<<"$changed" || true)
           if [ -z "$shipped" ]; then
             echo "Nothing that users receive changed, so VERSION can stay at $base."
