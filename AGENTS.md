@@ -6,7 +6,7 @@
 
 ## Checks
 
-Run `./check.sh` before you call a change done. CI runs the same script. When you add a lint, test or build command, add it to `check.sh`.
+Run `./check.sh` before you call a change done. CI runs the same script. When you add a lint, test or build command, add it to `check.sh` and add its row to the table of checks in `README.md`.
 
 ## CI
 
@@ -25,3 +25,4 @@ Run `./check.sh` before you call a change done. CI runs the same script. When yo
 - Write one line per paragraph and per list item in Markdown. Never wrap a paragraph at a fixed column.
 - Never use an em dash. Use a hyphen or two sentences.
 - Write comments that explain why, not what.
+- The README holds hidden `<!-- Write: ... -->` hints. Replace each hint with real text or delete it, and keep `## Contents` in step with the headings.

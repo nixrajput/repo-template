@@ -16,7 +16,7 @@ git config commit.template .gitmessage
 ./check.sh
 ```
 
-CI runs the same script. It must pass before a PR can merge.
+CI runs the same script. It must pass before a PR can merge. It checks the shell scripts and the README.
 
 ## Workflow
 

@@ -69,15 +69,15 @@ index 2340eaa17fd0c1b345c802f93bd3787a0a8e2cd5..1317d82e38c9cc201e49700068aa3786
  .env
  .env.*
 diff --git a/AGENTS.md b/AGENTS.md
-index 8cc39db23d78e07000df3b9016c8dcdbebaef6d7..03af3b94eedacaca42d7e49988715c8d53b69e98 100644
+index ee7fad22a8b620631609ce8c2f059994b2f8be81..9d6261b65710b445a65a1fd68d6c55d00ad3eeb1 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -6,7 +6,7 @@ ## Project
  
  ## Checks
  
--Run `./check.sh` before you call a change done. CI runs the same script. When you add a lint, test or build command, add it to `check.sh`.
-+Run `./check.sh` before you call a change done. CI runs the same script. It runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked` and `cargo deny check`. When you add a lint, test or build command, add it to `check.sh`.
+-Run `./check.sh` before you call a change done. CI runs the same script. When you add a lint, test or build command, add it to `check.sh` and add its row to the table of checks in `README.md`.
++Run `./check.sh` before you call a change done. CI runs the same script. It runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked` and `cargo deny check`. When you add a lint, test or build command, add it to `check.sh` and add its row to the table of checks in `README.md`.
  
  ## CI
  
@@ -91,7 +91,7 @@ index 8cc39db23d78e07000df3b9016c8dcdbebaef6d7..03af3b94eedacaca42d7e49988715c8d
  - Write one line per paragraph and per list item in Markdown. Never wrap a paragraph at a fixed column.
  - Never use an em dash. Use a hyphen or two sentences.
 diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
-index a2c6ca8222640e13d4206a3833b0634e96bed175..07c13afb836168d4887b2488b480afcd21f96fef 100644
+index 77f08bb008fee962b82fd671947363991acd1128..9ffcbddf57a789f2b4a3c96144d7a4f5160586a7 100644
 --- a/CONTRIBUTING.md
 +++ b/CONTRIBUTING.md
 @@ -4,10 +4,14 @@ # Contributing to {{REPO}}
@@ -113,8 +113,8 @@ index a2c6ca8222640e13d4206a3833b0634e96bed175..07c13afb836168d4887b2488b480afcd
  ./check.sh
  ```
  
--CI runs the same script. It must pass before a PR can merge.
-+CI runs the same script. It must pass before a PR can merge. It checks the shell scripts, then runs:
+-CI runs the same script. It must pass before a PR can merge. It checks the shell scripts and the README.
++CI runs the same script. It must pass before a PR can merge. It checks the shell scripts and the README, then runs:
 +
 +```bash
 +cargo fmt --check
@@ -172,28 +172,52 @@ index 0000000000000000000000000000000000000000..a1c44c1cef0ebf3f7db634978e106f39
 +
 +[dependencies]
 diff --git a/README.md b/README.md
-index 25f9046ef26493fe82e2a60443fc551ecd86b1cc..aa290ed09900f674efd3ae2edaf60985a0cd5d55 100644
+index b14f3b80e24715d754c0fbfc03b7a88c105e7522..746b19ddfa1f1bd3245ce313ebb0dc27fa3f83c0 100644
 --- a/README.md
 +++ b/README.md
-@@ -7,9 +7,16 @@ # {{REPO}}
+@@ -34,6 +34,7 @@ ## Contents
+ - [Getting started](#getting-started)
+   - [Prerequisites](#prerequisites)
+   - [Install](#install)
++  - [Usage](#usage)
+ - [The checks a PR must pass](#the-checks-a-pr-must-pass)
+ - [Contributing](#contributing)
+ - [Contributors](#contributors)
+@@ -49,14 +50,19 @@ ## Getting started
  
- ## Install
+ ### Prerequisites
  
-+You need [Rust](https://rustup.rs) 1.100 or newer.
-+
-+```bash
-+cargo install --locked --git https://github.com/nixrajput/{{REPO}}.git
-+```
-+
-+## Usage
-+
+-- [Git](https://git-scm.com/)
+-- [ShellCheck](https://www.shellcheck.net/), for `./check.sh`
++- [Rust](https://rustup.rs) 1.100 or newer
++- [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and [ShellCheck](https://www.shellcheck.net/), for `./check.sh`
+ 
+ ### Install
+ 
  ```bash
 -git clone https://github.com/nixrajput/{{REPO}}.git
 -cd {{REPO}}
++cargo install --locked --git https://github.com/nixrajput/{{REPO}}.git
++```
++
++### Usage
++
++```bash
 +{{CRATE}}
  ```
  
- ## Contributing
+ <!-- Write: "## Features" or "## Commands", one line for each. -->
+@@ -77,6 +83,10 @@ ## The checks a PR must pass
+ | --- | --- | --- |
+ | Shell scripts | `shellcheck <file>`, for each `*.sh` file that Git tracks | The scripts against known shell mistakes |
+ | README | `./.github/check-readme.sh` | The contents list and the link references of this file |
++| Format | `cargo fmt --check` | One format for all Rust code |
++| Lints | `cargo clippy --all-targets --locked -- -D warnings` | The code against known mistakes. A warning fails too |
++| Tests | `cargo test --locked` | The behavior of the program |
++| Dependencies | `cargo deny check` | No crate with a known advisory, a license that `deny.toml` does not allow or an unknown source |
+ 
+ <!-- Write: "## Is this for you", when to use it, with a clear "Skip it if". -->
+ 
 diff --git a/VERSION b/VERSION
 deleted file mode 100644
 index 77d6f4ca23711533e724789a0a0045eab28c5ea6..0000000000000000000000000000000000000000
@@ -202,13 +226,13 @@ index 77d6f4ca23711533e724789a0a0045eab28c5ea6..00000000000000000000000000000000
 @@ -1 +0,0 @@
 -0.0.0
 diff --git a/check.sh b/check.sh
-index e8f392acd534052e2ad1e0e0f263e3727998ca4f..b748411be5b99629ff8d9fabb4ec591034d93a30 100755
+index 8a74dbaaea2d587a7aeb882e48036cea47654b3f..40e3af627e09867386b9dbe444c90f58191b7694 100755
 --- a/check.sh
 +++ b/check.sh
-@@ -8,3 +8,8 @@ while IFS= read -r script; do
-   # The list still has a script that you deleted and did not commit yet.
-   [ ! -f "$script" ] || shellcheck "$script"
+@@ -10,3 +10,8 @@ while IFS= read -r script; do
  done <<<"$scripts"
+ 
+ ./.github/check-readme.sh
 +
 +cargo fmt --check
 +cargo clippy --all-targets --locked -- -D warnings

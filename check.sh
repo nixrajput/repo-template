@@ -8,3 +8,5 @@ while IFS= read -r script; do
   # The list still has a script that you deleted and did not commit yet.
   [ ! -f "$script" ] || shellcheck "$script"
 done <<<"$scripts"
+
+./.github/check-readme.sh
