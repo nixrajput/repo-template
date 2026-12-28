@@ -34,6 +34,32 @@ refuses() {
   [ -z "$(git status --porcelain)" ] || fail "init.sh changed a file before it refused: $*"
 }
 
+# Changes the README with the awk program $2. The guard must then fail and print $1.
+guard_fails() {
+  awk "$2" "$work/readme" >README.md
+  if ./.github/check-readme.sh >"$work/log" 2>&1; then fail "the README guard misses: $1"; fi
+  grep -qF -- "$1" "$work/log" || fail "the README guard does not print '$1':"$'\n'"$(cat "$work/log")"
+}
+
+# Runs in the repo that init.sh made.
+# shellcheck disable=SC2016 # nothing in the awk programs may expand
+readme_guard() {
+  ./.github/check-readme.sh || fail "the README guard fails on a new repo"
+  if grep -rnE --exclude-dir=.git '\{\{[A-Z][A-Z0-9_]*\}\}' .; then fail "a placeholder is left"; fi
+  cp README.md "$work/readme"
+  guard_fails '< [Extra](#extra)' '{ print } END { print "## Extra" }'
+  guard_fails '< [License](#license-1)' '{ print } END { print "## License" }'
+  guard_fails '> [Ghost](#ghost)' '{ print } /^- \[Connect\]/ { print "- [Ghost](#ghost)" }'
+  guard_fails 'Contents and the headings differ' '/^- \[Contributors\]/ { held = $0; next } { print } /^- \[License\]/ { print held }'
+  guard_fails '> ghost' '{ print } END { print "[ghost]: https://example.test" }'
+  guard_fails '< nowhere' '{ print } END { print "See [this][nowhere]." }'
+  # A fenced block or a comment holds no heading and no reference.
+  cp "$work/readme" README.md
+  printf '\n````\n```\n## In a fence [a][b]\n```\n````\n\n<!--\n## In a comment [c][d]\n-->\n' >>README.md
+  ./.github/check-readme.sh || fail "the README guard reads a fenced block or a comment"
+  cp "$work/readme" README.md
+}
+
 # With one place for each part, `git apply` cannot choose a wrong one.
 one_place() {
   [ -n "$old" ] || return 0
@@ -120,6 +146,7 @@ fresh_copy
 if grep -rnw --exclude-dir=.git VERSION .; then fail "a file still names VERSION"; fi
 grep -qxF "$strange" README.md || fail "README.md has another description"
 commit_all
+readme_guard
 ./check.sh
 found=$(cargo metadata --no-deps --locked --format-version 1 | jq -r '.packages[] | .name, .version, .description')
 [ "$found" = $'my-tool\n0.0.0\n'"$strange" ] || fail "Cargo.toml has other values: $found"
@@ -146,6 +173,7 @@ fresh_copy
 grep -qxF "$strange" README.md || fail "README.md has another description"
 if grep -rniE --exclude-dir=.git '\brust|cargo|clippy|crate' .; then fail "a trace of Rust is left"; fi
 commit_all
+readme_guard
 ./check.sh
 version_check VERSION X
 
