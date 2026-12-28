@@ -8,6 +8,8 @@
 
 <!-- Write: a one-line hook that replaces the description above. Make it memorable, not a description. -->
 
+<!-- Write: in a private repo, delete the badges below, their links at the end of the file and the contributors picture. Those services read only public repos. -->
+
 [![CI](https://github.com/nixrajput/{{REPO}}/actions/workflows/ci.yml/badge.svg)][ci]
 [![Stars](https://img.shields.io/github/stars/nixrajput/{{REPO}})][repo]
 [![Contributors](https://img.shields.io/github/contributors/nixrajput/{{REPO}})][contributors]
@@ -65,7 +67,7 @@ cd {{REPO}}
 
 ## The checks a PR must pass
 
-One script runs all of them, and CI runs the same script.
+`./check.sh` runs these checks, and CI runs the same script. A PR also runs the version check and the dependency review.
 
 ```bash
 ./check.sh
@@ -73,7 +75,7 @@ One script runs all of them, and CI runs the same script.
 
 | What | Command | What it protects |
 | --- | --- | --- |
-| Shell scripts | `shellcheck <script>`, for each script that Git tracks | The scripts against known shell mistakes |
+| Shell scripts | `shellcheck <file>`, for each `*.sh` file that Git tracks | The scripts against known shell mistakes |
 | README | `./.github/check-readme.sh` | The contents list and the link references of this file |
 
 <!-- Write: "## Is this for you", when to use it, with a clear "Skip it if". -->

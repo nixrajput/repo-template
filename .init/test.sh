@@ -41,7 +41,13 @@ guard_fails() {
   grep -qF -- "$1" "$work/log" || fail "the README guard does not print '$1':"$'\n'"$(cat "$work/log")"
 }
 
-# Runs in the repo that init.sh made.
+# Changes the README with the awk program $2. The guard must then pass.
+guard_passes() {
+  awk "$2" "$work/readme" >README.md
+  ./.github/check-readme.sh || fail "the README guard rejects $1"
+}
+
+# Runs in the repo my.tool that init.sh made.
 # shellcheck disable=SC2016 # nothing in the awk programs may expand
 readme_guard() {
   ./.github/check-readme.sh || fail "the README guard fails on a new repo"
@@ -53,10 +59,14 @@ readme_guard() {
   guard_fails 'Contents and the headings differ' '/^- \[Contributors\]/ { held = $0; next } { print } /^- \[License\]/ { print held }'
   guard_fails '> ghost' '{ print } END { print "[ghost]: https://example.test" }'
   guard_fails '< nowhere' '{ print } END { print "See [this][nowhere]." }'
-  # A fenced block or a comment holds no heading and no reference.
-  cp "$work/readme" README.md
-  printf '\n````\n```\n## In a fence [a][b]\n```\n````\n\n<!--\n## In a comment [c][d]\n-->\n' >>README.md
-  ./.github/check-readme.sh || fail "the README guard reads a fenced block or a comment"
+  guard_fails '> [my.tool](#my-tool)' '/^- \[Contents\]/ { print "- [my.tool](#my-tool)" } { print }'
+  guard_fails '#contribute' '/&middot;/ { sub(/#contributing\)/, "#contribute)") } { print }'
+  guard_passes 'the title in Contents' '/^- \[Contents\]/ { print "- [my.tool](#mytool)" } { print }'
+  guard_passes '"Table of Contents"' '{ sub(/^## Contents$/, "## Table of Contents"); sub(/^- \[Contents\]\(#contents\)/, "- [Table of Contents](#table-of-contents)"); print }'
+  guard_passes 'trailing spaces, tabs and CR' '{ print $0 " \t\r" }'
+  guard_passes '"*" bullets' '{ sub(/^- \[/, "* ["); sub(/^  - \[/, "  * ["); print }'
+  guard_passes 'a fenced block' '{ print } END { print "````\n```\n## In a fence [a][b]\n```\n````\n~~~\n## In a fence [c](#d)\n~~~" }'
+  guard_passes 'a comment' '{ sub(/^## License$/, "## License <!-- [a][b] -->"); print } END { print "<!-- ## Hidden [c](#d) -->\n<!--\n## Hidden [e][f]\n-->" }'
   cp "$work/readme" README.md
 }
 

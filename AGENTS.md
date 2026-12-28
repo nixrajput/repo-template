@@ -6,7 +6,7 @@
 
 ## Checks
 
-Run `./check.sh` before you call a change done. CI runs the same script. When you add a lint, test or build command, add it to `check.sh`.
+Run `./check.sh` before you call a change done. CI runs the same script. When you add a lint, test or build command, add it to `check.sh` and add its row to the table of checks in `README.md`.
 
 ## CI
 
